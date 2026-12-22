@@ -1,0 +1,28 @@
+name: Go
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Format check
+        run: test -z "$(gofmt -l .)" || { gofmt -l .; echo "Run gofmt -w . on the files above"; exit 1; }
+      - name: Vet
+        run: go vet ./...
+      - name: Tests (race detector)
+        run: go test -race ./...
+      - name: Build
+        run: CGO_ENABLED=0 go build -trimpath -o bin/server ./cmd/server
+      - uses: actions/upload-artifact@v7
+        with:
+          name: server-linux-amd64
+          path: bin/server
